@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thuật toán Memetic cho Bài toán VRPTW (v2.1)</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+    <div id="presentation-container">
+        <!-- Các slide từ 1 đến 15 giữ nguyên như cũ -->
+        <!-- Slide 1: Title -->
+        <div class="slide active" id="slide-1">
+            <h1 class="animated">Thuật toán Memetic cho Bài toán Lập Lộ trình Xe với Cửa sổ Thời gian (VRPTW)</h1>
+            <h3 class="authors animated anim-2">Dựa trên nghiên cứu của Nacima Labadi, Christian Prins và Mohamed Reghioui</h3>
+        </div>
+        <!-- Slide 2: Introduction -->
+        <div class="slide" id="slide-2">
+            <h2>Bài toán Giao hàng Thực tế</h2>
+            <div class="content-wrapper">
+                <div class="text-content">
+                    <p class="animated anim-1">Hãy tưởng tượng bạn là quản lý của một công ty logistics. Hàng ngày, bạn phải giải quyết bài toán:</p>
+                    <ul class="animated anim-2">
+                        <li>Làm sao để giao hàng đến hàng trăm khách hàng với chi phí thấp nhất?</li>
+                        <li>Sử dụng ít xe nhất có thể và quãng đường di chuyển ngắn nhất.</li>
+                    </ul>
+                    <p class="animated anim-3">Nhưng có những ràng buộc phức tạp:</p>
+                    <ul class="animated anim-4">
+                        <li><b>Sức chứa của xe:</b> Mỗi xe chỉ chở được một lượng hàng nhất định.</li>
+                        <li><b>Thời gian của khách hàng:</b> Khách hàng chỉ có thể nhận hàng trong một khung giờ cụ thể. Đây chính là "Cửa sổ Thời gian".</li>
+                    </ul>
+                </div>
+                <div class="visual-content animated anim-5">
+                    <svg width="450" height="400" viewBox="0 0 450 400"><defs><style>.label{font-size:12px; font-family:var(--font-main); fill:#555;}</style></defs><path d="M225,170 L210,200 L240,200 Z" fill="var(--danger-color)"/><rect x="215" y="200" width="20" height="20" fill="var(--danger-color)"/><text x="225" y="235" text-anchor="middle" class="label">KHO</text><g id="cluster1"><circle cx="100" cy="100" r="8" fill="var(--secondary-color)"/><circle cx="120" cy="80" r="8" fill="var(--secondary-color)"/><circle cx="80" cy="125" r="8" fill="var(--secondary-color)"/></g><g id="cluster2"><circle cx="350" cy="280" r="8" fill="var(--secondary-color)"/><circle cx="330" cy="300" r="8" fill="var(--secondary-color)"/><circle cx="370" cy="310" r="8" fill="var(--secondary-color)"/></g><g id="random"><circle cx="380" cy="70" r="8" fill="var(--secondary-color)"/><circle cx="70" cy="300" r="8" fill="var(--secondary-color)"/><circle cx="150" cy="350" r="8" fill="var(--secondary-color)"/></g><path d="M225,190 C150,150 120,120 100,100" stroke="var(--primary-color)" stroke-width="2" fill="none" stroke-dasharray="5,5" opacity="0.6"/><path d="M225,190 C300,150 350,100 380,70" stroke="var(--primary-color)" stroke-width="2" fill="none" stroke-dasharray="5,5" opacity="0.6"/><path d="M225,190 C150,250 100,280 70,300" stroke="var(--primary-color)" stroke-width="2" fill="none" stroke-dasharray="5,5" opacity="0.6"/><path d="M225,190 C300,250 330,270 350,280" stroke="var(--primary-color)" stroke-width="2" fill="none" stroke-dasharray="5,5" opacity="0.6"/><text x="380" y="88" class="label">[9h-11h]</text><text x="80" y="143" class="label">[14h-16h]</text></svg>
+                </div>
+            </div>
+        </div>
+        <!-- ... Các slide từ 3 đến 15 ... -->
+        <div class="slide" id="slide-3"><h2>Công thức hóa: Bài toán VRPTW</h2><p class="animated anim-1">Trong khoa học, bài toán này được gọi là <b>Vehicle Routing Problem with Time Windows (VRPTW)</b>.</p><div class="content-wrapper"><div class="text-content animated anim-2"><h3>Các thành phần:</h3><ul><li><b>Đồ thị G = (V, E):</b><ul><li>Tập đỉnh V: Gồm kho (đỉnh 0) và n khách hàng.</li><li>Tập cạnh E: Các con đường nối giữa các đỉnh.</li></ul></li><li><b>Xe:</b> Một đội xe có sức chứa \(W\).</li><li><b>Khách hàng \(i\):</b><ul><li>Nhu cầu hàng hóa: \(q_i\).</li><li>Cửa sổ thời gian: \([e_i, l_i]\).</li></ul></li></ul></div><div class="text-content animated anim-3"><h3>Mục tiêu (theo bài báo):</h3><p>Tìm một tập các lộ trình xe sao cho:</p><ol><li>Mỗi lộ trình bắt đầu và kết thúc tại kho.</li><li>Mỗi khách hàng được phục vụ đúng một lần.</li><li>Tổng nhu cầu trên một lộ trình \(\le W\).</li><li>Xe đến phục vụ khách hàng \(i\) phải trong khoảng \([e_i, l_i]\).</li><li><b>Ưu tiên 1:</b> Tối thiểu hóa số lượng xe sử dụng.</li><li><b>Ưu tiên 2:</b> Nếu số xe bằng nhau, tối thiểu hóa tổng quãng đường di chuyển.</li></ol></div></div></div>
+        <div class="slide" id="slide-4"><h2>Tại sao bài toán này lại "khó"?</h2><p class="animated anim-1">VRPTW thuộc lớp bài toán <b>NP-hard</b>. Nghĩa là không có thuật toán nào có thể tìm ra lời giải tối ưu tuyệt đối một cách nhanh chóng khi số lượng khách hàng lớn.</p><div class="content-wrapper"><div class="text-content anim-2"><p>Số lượng lộ trình khả thi tăng theo cấp số nhân:</p><ul><li>Với 10 khách hàng: ~3.6 triệu khả năng.</li><li>Với 20 khách hàng: ~2.4 tỷ tỷ khả năng.</li></ul><p class="animated anim-3">Một siêu máy tính cũng mất hàng nghìn năm để kiểm tra hết! Do đó, chúng ta cần các thuật toán thông minh (Metaheuristics) để tìm ra các lời giải "đủ tốt" trong thời gian chấp nhận được.</p></div><div class="visual-content animated anim-4"><svg width="400" height="300" viewBox="0 0 120 100"><path d="M10,90 L110,90" stroke="#333" stroke-width="1" /><path d="M10,90 L10,10" stroke="#333" stroke-width="1" /><text x="60" y="98" text-anchor="middle" font-size="6">Số khách hàng</text><text x="5" y="50" text-anchor="middle" writing-mode="tb" font-size="6">Thời gian giải</text><path id="curve" d="M15,89 C 40,85 70,40 100,15" stroke="var(--danger-color)" stroke-width="2.5" fill="none"><animate attributeName="stroke-dasharray" from="0, 200" to="200, 0" dur="2s" fill="freeze" /></path><text x="80" y="10" font-size="5" fill="var(--danger-color)">Bùng nổ tổ hợp!</text></svg></div></div></div>
+        <div class="slide" id="slide-5"><h2>Hướng tiếp cận: Thuật toán Memetic (MA)</h2><p class="animated anim-1">MA là một thuật toán lai, kết hợp sức mạnh của 2 ý tưởng lớn:</p><div class="content-wrapper"><div class="text-content anim-2" style="text-align:center; padding: 20px;"><svg width="150" height="150" viewBox="0 0 100 100"><path d="M50,10 C70,10 90,30 90,50 C90,70 70,90 50,90 C30,90 10,70 10,50 C10,30 30,10 50,10 Z" fill="none" stroke="var(--primary-color)" stroke-width="5"/><path d="M50,20 C65,20 80,35 80,50 C80,65 65,80 50,80" fill="none" stroke="var(--primary-color)" stroke-width="5"/><path d="M50,30 C60,30 70,40 70,50" fill="none" stroke="var(--accent-color)" stroke-width="5"/></svg><h3>Thuật toán di truyền (Genetic Algorithm)</h3><p style="font-size:1.1em">Khám phá không gian lời giải rộng lớn, giống như quá trình tiến hóa của loài.</p></div><div style="font-size: 5em; color: var(--primary-color); display:flex; align-items:center;" class="animated anim-3">+</div><div class="text-content anim-4" style="text-align:center; padding: 20px;"><svg width="150" height="150" viewBox="0 0 100 100"><path d="M20,80 L80,80 L50,50 Z" fill="var(--secondary-color)"/><circle cx="50" cy="35" r="20" fill="var(--accent-color)"/><line x1="50" y1="35" x2="50" y2="5" stroke="var(--accent-color)" stroke-width="5"/><line x1="30" y1="15" x2="70" y2="15" stroke="var(--accent-color)" stroke-width="5"/></svg><h3>Tìm kiếm địa phương (Local Search)</h3><p style="font-size:1.1em">Tinh chỉnh và cải thiện một lời giải cụ thể, giống như một cá thể tự học hỏi.</p></div></div><p class="animated anim-5" style="margin-top: 30px; font-weight: bold; font-size: 1.4em;">MA = Thuật toán di truyền (Khám phá) + Local Search (Khai thác)</p></div>
+        <div class="slide" id="slide-6"><h2>Mã hóa lời giải: "Tour khổng lồ"</h2><p class="animated anim-1">Thay vì lưu trữ các tuyến xe phức tạp, một lời giải (<b>Nhiễm sắc thể</b>) chỉ là một hoán vị của tất cả khách hàng.</p><div class="code-block animated anim-2">S = (Khách 5, Khách 2, Khách 8, Khách 1, ..., Khách 7)</div><p class="animated anim-3">Đây được xem như một "tour khổng lồ" đi qua tất cả khách hàng, chưa phân chia cho xe nào.</p><p class="animated anim-4"><b>Ưu điểm:</b></p><ul><li>Đơn giản, dễ dàng áp dụng các toán tử lai ghép và đột biến.</li><li>Giảm đáng kể không gian tìm kiếm so với việc duyệt qua tất cả các cách chia tuyến.</li></ul></div>
+        <div class="slide" id="slide-7"><h2>Giải mã: Thủ tục SPLIT kỳ diệu</h2><p class="animated anim-1">Từ "tour khổng lồ", làm sao để tạo ra các lộ trình xe thực tế? Đó là nhiệm vụ của thủ tục <b>SPLIT</b>.</p><p class="animated anim-2">SPLIT sẽ tìm cách "cắt" chuỗi hoán vị thành các đoạn (tuyến xe) một cách <b>tối ưu nhất</b>, đảm bảo mọi ràng buộc đều được thỏa mãn.</p><div class="content-wrapper animated anim-3"><div class="text-content"><p><b>Cách hoạt động:</b></p><ol><li>Xây dựng một đồ thị phụ trợ.</li><li>Mỗi cung trên đồ thị này đại diện cho một tuyến xe khả thi.</li><li>Bài toán trở thành: <b>Tìm đường đi ngắn nhất</b> trên đồ thị phụ.</li><li>Đường đi ngắn nhất này chính là cách "cắt" tối ưu nhất cho chuỗi hoán vị đã cho.</li></ol></div><div class="visual-content"><svg width="450" height="300" viewBox="0 0 450 300"><defs><marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--primary-color)"/></marker></defs><style>.label{font-family:var(--font-main);font-size:14px;}.tour{font-family:monospace;font-size:16px;}</style><text x="225" y="25" text-anchor="middle" class="label" font-weight="bold">Chromosome: (A, B, C, D, E)</text><text x="225" y="70" text-anchor="middle" class="label" font-weight="bold">Đồ thị phụ trợ & Đường đi ngắn nhất</text><circle cx="50" cy="150" r="15" fill="var(--accent-color)"/><text x="50" y="155" text-anchor="middle">0</text><circle cx="125" cy="150" r="15" fill="var(--accent-color)"/><text x="125" y="155" text-anchor="middle">A</text><circle cx="200" cy="150" r="15" fill="var(--accent-color)"/><text x="200" y="155" text-anchor="middle">B</text><circle cx="275" cy="150" r="15" fill="var(--accent-color)"/><text x="275" y="155" text-anchor="middle">C</text><circle cx="350" cy="150" r="15" fill="var(--accent-color)"/><text x="350" y="155" text-anchor="middle">D</text><circle cx="425" cy="150" r="15" fill="var(--accent-color)"/><text x="425" y="155" text-anchor="middle">E</text><path d="M 65 150 C 90 120, 110 120, 110 150" stroke="var(--danger-color)" stroke-width="3" fill="none" marker-end="url(#arrow)"/><path d="M 65 150 C 120 100, 180 100, 185 150" stroke="#ccc" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M 140 150 C 165 120, 185 120, 185 150" stroke="#ccc" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M 215 150 C 240 120, 260 120, 260 150" stroke="var(--danger-color)" stroke-width="3" fill="none" marker-end="url(#arrow)"/><path d="M 215 150 C 270 100, 330 100, 335 150" stroke="#ccc" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M 290 150 C 315 120, 335 120, 335 150" stroke="#ccc" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M 365 150 C 390 120, 410 120, 410 150" stroke="var(--danger-color)" stroke-width="3" fill="none" marker-end="url(#arrow)"/><text x="225" y="220" text-anchor="middle" class="label" font-weight="bold">Kết quả cắt tối ưu:</text><text x="225" y="250" text-anchor="middle" class="tour" fill="var(--danger-color)">Tuyến 1: (A)</text><text x="225" y="270" text-anchor="middle" class="tour" fill="var(--danger-color)">Tuyến 2: (B, C)</text><text x="225" y="290" text-anchor="middle" class="tour" fill="var(--danger-color)">Tuyến 3: (D, E)</text></svg></div></div></div>
+        <div class="slide" id="slide-8"><h2>Khung Thuật toán Memetic Tổng quan</h2><div class="visual-content animated anim-1"><svg width="800" height="500" viewBox="0 0 800 500"><defs><marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/></marker><style>.box { fill: #e3f2fd; stroke: #1976d2; stroke-width: 2; rx: 8; } .diamond { fill: #fffde7; stroke: #fbc02d; stroke-width: 2; } .text { font-family: var(--font-main); font-size: 16px; text-anchor: middle; } .arrow { stroke: #333; stroke-width: 2; marker-end: url(#arrowhead); }</style></defs><rect x="325" y="20" width="150" height="50" class="box"/><text x="400" y="50" class="text">Bắt đầu</text><path class="arrow" d="M 400 70 V 100"/><rect x="275" y="100" width="250" height="50" class="box"/><text x="400" y="130" class="text">1. Khởi tạo quần thể</text><path class="arrow" d="M 400 150 V 180"/><rect x="200" y="180" width="400" height="240" stroke="var(--danger-color)" stroke-dasharray="5,5" fill="rgba(255,235,238,0.5)" rx="10"/><text x="400" y="205" fill="var(--danger-color)" class="text" font-weight="bold">Vòng lặp chính</text><rect x="250" y="220" width="300" height="50" class="box"/><text x="400" y="250" class="text">2. Chọn lọc cha mẹ (P1, P2)</text><path class="arrow" d="M 400 270 V 300"/><rect x="250" y="300" width="300" height="50" class="box"/><text x="400" y="330" class="text">3. Lai ghép → tạo con (C)</text><path class="arrow" d="M 400 350 V 370"/><path class="arrow" d="M 550 325 H 625"/><polygon class="diamond" points="625,300 675,325 625,350 575,325"/><text x="625" y="330" class="text" font-size="14">LS?</text><path class="arrow" d="M 675 325 H 700"/><text x="650" y="295" class="text" font-size="12">Có (xác suất)</text><rect x="620" y="370" width="160" height="50" class="box"/><text x="700" y="400" class="text">4. Tối ưu cục bộ (LS)</text><path class="arrow" d="M 625 350 V 370"/><path class="arrow" d="M 545 380 H 400"/><rect x="250" y="370" width="300" height="50" class="box"/><text x="400" y="400" class="text">5. Thay thế vào quần thể</text><path class="arrow" d="M 250 245 H 150 V 420 H 250"/><path class="arrow" d="M 400 420 V 450"/><polygon class="diamond" points="325,450 400,480 475,450 400,420"/><text x="400" y="455" class="text">Dừng?</text><path class="arrow" d="M 475 450 H 550"/><rect x="550" y="425" width="150" height="50" class="box"/><text x="625" y="455" class="text">Kết thúc</text></svg></div></div>
+        <div class="slide" id="slide-9"><h2>Toán tử Di truyền: Lai ghép Thứ tự (OX)</h2><p>Tạo ra "con" bằng cách kế thừa một đoạn gen từ cha/mẹ và điền phần còn lại theo thứ tự từ mẹ/cha.</p><div id="ox-container"><div class="ox-row"><div class="ox-label">Cha :</div><div id="p1" class="ox-chromosome"></div></div><div class="ox-row"><div class="ox-label">Mẹ :</div><div id="p2" class="ox-chromosome"></div></div><div class="ox-row" style="margin-top:50px;"><div class="ox-label">Con:</div><div id="child" class="ox-chromosome"></div></div></div><div id="ox-controls"><button>Chạy lại Hoạt ảnh</button></div></div>
+        <div class="slide" id="slide-10"><h2>Tối ưu hóa cá thể: Tìm kiếm Cục bộ (LS)</h2><p class="animated anim-1">Sau khi "con" được sinh ra, nó có cơ hội để "tự học hỏi" và cải thiện bản thân thông qua Tìm kiếm Cục bộ.</p><p class="animated anim-2">Ý tưởng: Lấy một lời giải và thực hiện các thay đổi nhỏ để xem có thể giảm tổng chi phí hay không.</p><div class="content-wrapper animated anim-3"><div class="visual-content"><svg width="600" height="300" viewBox="0 0 600 300"><path id="hillPath" d="M50,250 C150,100 250,100 350,250 C450,100 550,100 550,250" stroke="#ccc" fill="none" stroke-width="2"/><circle cx="0" cy="0" r="10" fill="var(--danger-color)"><animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#hillPath"/></animateMotion></circle><text x="300" y="50" text-anchor="middle" font-size="20" font-weight="bold">"Những thay đổi nhỏ có thể mang lại kết quả lớn"</text><text x="250" y="270" text-anchor="middle" font-size="14">Tối ưu cục bộ</text><text x="500" y="130" text-anchor="middle" font-size="14">Tối ưu toàn cục (có thể)</text></svg></div></div><p class="animated anim-4">Các thay đổi này được gọi là "toán tử lân cận" (moves), chia làm 2 loại: <b>Nội tuyến</b> và <b>Liên tuyến</b>.</p></div>
+        <div class="slide" id="slide-11"><h2>Tìm kiếm Cục bộ (1): Nội tuyến (Intra-route)</h2><p>Thực hiện các thay đổi bên trong <b>một</b> tuyến xe duy nhất.</p><div class="content-wrapper"><div class="text-content" style="text-align:center;"><h3 style="text-align:center;">2-opt ("Gỡ rối")</h3><p>Loại bỏ các đường đi giao cắt để rút ngắn quãng đường.</p><div class="visual-content"><svg id="2opt-svg" width="300" height="200" viewBox="0 0 200 150"><circle cx="20" cy="20" r="10" fill="var(--primary-color)"/><circle cx="180" cy="20" r="10" fill="var(--primary-color)"/><circle cx="20" cy="130" r="10" fill="var(--primary-color)"/><circle cx="180" cy="130" r="10" fill="var(--primary-color)"/><line id="line1" x1="20" y1="20" x2="180" y2="130" stroke="var(--danger-color)" stroke-width="3"/><line id="line2" x1="20" y1="130" x2="180" y2="20" stroke="var(--danger-color)" stroke-width="3"/></svg></div></div></div></div>
+        <div class="slide" id="slide-12"><h2>Tìm kiếm Cục bộ (2): Liên tuyến (Inter-route)</h2><p>Thực hiện các thay đổi giữa <b>hai</b> tuyến xe khác nhau.</p><div class="content-wrapper"><div class="text-content" style="text-align:center;"><h3 style="text-align:center;">Relocate ("Chuyển")</h3><p>Chuyển một khách hàng từ tuyến này sang tuyến khác.</p><div class="visual-content"><svg id="relocate-svg" width="400" height="200" viewBox="0 0 400 200"><path id="routeA" d="M20,50 H 180" stroke="var(--primary-color)" stroke-width="3" fill="none"/><path id="routeB" d="M220,150 H 380" stroke="var(--success-color)" stroke-width="3" fill="none"/><circle cx="100" cy="50" r="10" fill="var(--primary-color)"/><circle id="relocate-node" cx="100" cy="50" r="10" fill="var(--danger-color)"/><circle cx="300" cy="150" r="10" fill="var(--success-color)"/></svg></div></div></div></div>
+        <div class="slide" id="slide-13"><h2>Quản lý Quần thể & Đa dạng hóa</h2><p>Để thuật toán không bị "giậm chân tại chỗ", cần có chiến lược quản lý quần thể thông minh.</p><div class="content-wrapper"><div class="text-content anim-1"><h3>Thay thế trạng thái ổn định</h3><ul><li>Quần thể có kích thước cố định.</li><li>Một cá thể "con" mới, nếu đủ tốt, sẽ thay thế một cá thể "yếu" trong quần thể.</li><li>Giúp các cá thể tốt sống sót lâu hơn và truyền lại gen quý.</li></ul></div><div class="text-content anim-2"><h3>Tái khởi động một phần</h3><ul><li>Thuật toán được chia thành nhiều "giai đoạn".</li><li>Sau mỗi giai đoạn, chỉ giữ lại một vài cá thể tốt nhất, phần còn lại được tạo mới.</li><li>Giúp thuật toán "thoát" khỏi các khu vực tối ưu cục bộ và khám phá những vùng đất mới.</li></ul></div></div></div>
+        <div class="slide" id="slide-14"><h2>Thiết lập Thực nghiệm</h2><div class="content-wrapper"><div class="text-content"><ul class="animated anim-1"><li><b>Bộ dữ liệu:</b> 56 bài toán benchmark kinh điển của Solomon (100 khách hàng).</li><li class="animated anim-2"><b>Phân loại:</b><ul><li><b>R:</b> Khách hàng phân bố ngẫu nhiên (Random).</li><li><b>C:</b> Khách hàng phân bố theo cụm (Clustered).</li><li><b>Loại 1/2:</b> Cửa sổ thời gian hẹp/rộng.</li></ul></li><li class="animated anim-3"><b>Hai phiên bản thuật toán:</b><ul><li><b>MA1:</b> Chỉ tối thiểu hóa <b>tổng quãng đường</b>.</li><li><b>MA2:</b> Tối thiểu hóa <b>số xe</b> trước, sau đó mới đến quãng đường.</li></ul></li></ul></div><div class="visual-content animated anim-4"><svg width="400" height="300" viewBox="0 0 400 300"><rect x="10" y="10" width="180" height="280" fill="#f0f0f0" stroke="#ccc"/><text x="100" y="30" text-anchor="middle" font-weight="bold">Phân bố Cụm (C)</text><circle cx="60" cy="80" r="4"/><circle cx="70" cy="70" r="4"/><circle cx="50" cy="90" r="4"/><circle cx="140" cy="220" r="4"/><circle cx="150"cy="210" r="4"/><circle cx="130"cy="230" r="4"/><rect x="210" y="10" width="180" height="280" fill="#f0f0f0" stroke="#ccc"/><text x="300" y="30" text-anchor="middle" font-weight="bold">Phân bố Ngẫu nhiên (R)</text><circle cx="250" cy="80" r="4"/><circle cx="350" cy="120" r="4"/><circle cx="230" cy="250" r="4"/><circle cx="370" cy="60" r="4"/><circle cx="300"cy="180" r="4"/><circle cx="280"cy="210" r="4"/></svg></div></div></div>
+        <div class="slide" id="slide-15"><h2>Kết quả & So sánh</h2><div class="content-wrapper"><div class="text-content anim-1"><h3>Mục tiêu 1: Tổng Quãng đường (MA1)</h3><ul><li>So với thuật toán tốt nhất lúc đó (CGH), MA1 <b>cải thiện kết quả trên 20/56</b> bài toán và cho kết quả tương tự trên 20 bài toán khác.</li><li><b>Nhanh hơn rất nhiều:</b> Thời gian chạy trung bình của MA1 là dưới 3 phút, so với 1 giờ của CGH.</li><li><b>Kết luận:</b> MA1 trở thành thuật toán <b>tốt nhất thế giới (state-of-the-art)</b> cho mục tiêu này tại thời điểm công bố.</li></ul></div><div class="text-content anim-2"><h3>Mục tiêu 2: Số xe & Quãng đường (MA2)</h3><ul><li><b>Cạnh tranh:</b> MA2 không phải là số 1 về giảm số xe, nhưng luôn nằm trong top đầu.</li><li><b>Cân bằng tốt:</b> MA2 cho thấy sự cân bằng tuyệt vời giữa số xe và tổng quãng đường.</li><li><b>Hiệu quả:</b> Khi xét trên "mặt trận Pareto", MA1 và MA2 đều là các lời giải không bị trội, chứng tỏ sự hiệu quả của phương pháp.</li></ul></div></div></div>
+        
+        <!-- Slide 16: Interactive Simulation -->
+        <div class="slide" id="slide-16">
+            <h2>Mô phỏng Tương tác Thuật toán</h2>
+            <div id="simulation-panel">
+                <div class="panel-group">
+                    <h4>Điều khiển</h4>
+                    <div class="control-buttons">
+                        <button id="play-pause-btn">Chạy</button>
+                        <button id="step-btn">Từng bước</button>
+                    </div>
+                    <button id="reset-btn" style="margin-top: 5px;">Tạo lại & Áp dụng</button>
+                </div>
+
+                <!-- NEW: Parameters Panel -->
+                <div class="panel-group">
+                    <h4>Tùy chỉnh tham số</h4>
+                    <div class="param-control">
+                        <label for="num-customers-slider">Số khách hàng: <span id="num-customers-val">25</span></label>
+                        <input type="range" id="num-customers-slider" min="5" max="50" value="25">
+                    </div>
+                    <div class="param-control">
+                        <label for="capacity-slider">Sức chứa xe: <span id="capacity-val">100</span></label>
+                        <input type="range" id="capacity-slider" min="50" max="200" value="100" step="10">
+                    </div>
+                    <div class="param-control">
+                        <label for="ls-prob-slider">XS Tối ưu cục bộ: <span id="ls-prob-val">0.2</span></label>
+                        <input type="range" id="ls-prob-slider" min="0" max="1" value="0.2" step="0.05">
+                    </div>
+                     <div class="param-control">
+                        <label for="time-scale-slider">Tỷ lệ thời gian: <span id="time-scale-val">10</span></label>
+                        <input type="range" id="time-scale-slider" min="1" max="20" value="10" step="1">
+                    </div>
+                </div>
+
+                <div class="panel-group">
+                    <h4>Trạng thái</h4>
+                    <div id="status-display">
+                        <p><strong>Thế hệ:</strong> <span id="generation-val" class="status-value">0</span></p>
+                        <p><strong>Số xe:</strong> <span id="vehicles-val" class="status-value">N/A</span></p>
+                        <p><strong>Tổng QĐ:</strong> <span id="distance-val" class="status-value">N/A</span></p>
+                        <p><strong>Tốt nhất:</strong> <span id="best-distance-val" class="status-value">N/A</span></p>
+                    </div>
+                    <div id="action-display">Chờ...</div>
+                </div>
+
+            </div>
+            <div id="simulation-wrapper">
+                <canvas id="simulation-canvas"></canvas>
+                <div id="tooltip"></div>
+            </div>
+        </div>
+
+        <!-- Slide 17: Conclusion -->
+        <div class="slide" id="slide-17">
+            <h2>Kết luận & Hướng phát triển</h2>
+            <div class="content-wrapper">
+                <div class="text-content">
+                    <h3 class="animated anim-1">Những đóng góp chính</h3>
+                    <ul>
+                        <li class="animated anim-2"><b>Linh hoạt & Hiệu quả:</b> Xây dựng một thuật toán giải quyết tốt cả hai mục tiêu phổ biến, trong đó thiết lập một chuẩn mực mới (state-of-the-art) cho bài toán tối thiểu hóa tổng quãng đường.</li>
+                        <li class="animated anim-3"><b>Đơn giản và mạnh mẽ:</b> Sức mạnh của thuật toán đến từ cách mã hóa "tour khổng lồ" và thủ tục giải mã SPLIT tối ưu.</li>
+                    </ul>
+                </div>
+                <div class="text-content">
+                    <h3 class="animated anim-4">Hướng phát triển</h3>
+                    <ul>
+                         <li class="animated anim-5">Thiết kế một <b>toán tử lai ghép mới</b> thông minh hơn, có khả năng thừa hưởng cấu trúc tốt về số lượng xe từ cha mẹ, để cải thiện hơn nữa kết quả cho mục tiêu của Solomon.</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="text-align:center; font-size:1.5em; margin-top:40px;" class="animated anim-5">Cảm ơn đã theo dõi!</p>
+        </div>
+
+    </div>
+    
+    <div id="navigation">
+        <button id="prev-btn">&larr;</button>
+        <button id="next-btn">&rarr;</button>
+    </div>
+    <div id="slide-counter">1 / 17</div>
+
+    <script src="script.js"></script>
+</body>
+</html>
